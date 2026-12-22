@@ -8,6 +8,7 @@
  * only the discovery files that still name it.
  *
  * Environment knobs for tests:
+ *   FAKE_HOST_PUBLISH_DELAY_MS  wait between opening the HTTP listener and publishing discovery
  *   FAKE_HOST_DELAY_MS        wait this long before listening (a slow engine boot)
  *   FAKE_HOST_EXIT_CODE       exit at once with this code (a crash on startup)
  *   FAKE_HOST_IGNORE_SHUTDOWN answer /shutdown but keep running (forces a kill)
@@ -57,7 +58,9 @@ async function main(): Promise<void> {
         await engine.stop();
         process.exit(0);
     };
+    const publishDelay = Number(process.env.FAKE_HOST_PUBLISH_DELAY_MS ?? 0);
     engine = new FakeEngine({
+        writeDiscovery: publishDelay <= 0,
         projectDir,
         mode: asHost ? 'host' : 'editor',
         render,
@@ -78,6 +81,10 @@ async function main(): Promise<void> {
         engine.addPlugin(p.manifest as unknown as FakeManifest, demoBehaviors(engine));
     }
     await engine.start();
+    if (publishDelay > 0) {
+        await sleep(publishDelay);
+        await engine.writeDiscovery();
+    }
     process.stdout.write(`FakeHost: listening on ${engine.port} for ${[...engine.plugins.keys()].join(',')}\n`);
     if (late.length)
         setTimeout(() => {

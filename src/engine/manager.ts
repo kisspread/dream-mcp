@@ -611,8 +611,17 @@ export class EngineManager {
         do {
             // The engine may have moved off the port we asked for; its discovery file says where it went.
             const disc = await readJsonSettled(discoveryFile(host.dir, m.id), 1, 0);
-            const port = isDiscovery(disc) && disc.pid === host.pid ? disc.port : host.port;
-            const ws = isDiscovery(disc) && disc.pid === host.pid ? disc.ws : null;
+            const own = isDiscovery(disc) && disc.pid === host.pid && disc.id === m.id;
+            // UE can bind HTTP long before its first game-thread tick. Sending a short-lived
+            // hello then leaves an abandoned request on the socket and can fail a commandlet.
+            // Only gate initial startup. Live hosts still work if another process replaces the file.
+            if (host.readyAt === undefined && waitMs > 0 && !own) {
+                if (host.exitCode !== undefined) return undefined;
+                await sleep(250);
+                continue;
+            }
+            const port = own ? disc.port : host.port;
+            const ws = own ? disc.ws : null;
             const ep: Endpoint = { id: m.id, port, token: host.token, route: m.route, ws, pid: host.pid, mode: 'host', render: host.mode === 'render' };
             try {
                 const h = await new EndpointClient(ep, this.timings).hello();

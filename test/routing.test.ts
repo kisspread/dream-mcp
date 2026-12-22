@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { Timings } from '../src/config.js';
 import { effectiveMode, EngineManager, modeFallback, type Acquired } from '../src/engine/manager.js';
 import { EndpointClient } from '../src/protocol/client.js';
+import { discoveryFile } from '../src/engine/discovery.js';
 import { demoBehaviors } from './fake/demo.js';
 import { FakeEngine, type FakeManifest } from './fake/endpoint.js';
 import { demoManifest, dummyProcess, fastTimings, FakeLauncher, load, makeProject, waitFor, writePlugin, type ProjectSpec } from './helpers.js';
@@ -348,6 +349,20 @@ test('a host that crashes on startup is reported with its log, not retried silen
         assert.match(String(r.data.log), /crashing on purpose/);
         assert.equal(t.launcher.spawned.length, 1);
         assert.match(t.mgr.logs(t.ws).lines.join('\n'), /crashing on purpose/);
+    } finally {
+        await t.done();
+    }
+});
+
+test('a listening socket alone does not make a newly spawned host ready', async () => {
+    const t = await setup();
+    try {
+        t.launcher.env = { FAKE_HOST_PUBLISH_DELAY_MS: '1100' };
+        const l = lease(await t.mgr.acquire(t.ws, t.plugin, t.action('echo')));
+        const disc = await fs.readFile(discoveryFile(t.ws.dir, 'demo'), 'utf8').catch(() => '');
+        assert.ok(disc, 'the owned host should publish its endpoint before the first lease');
+        assert.equal(JSON.parse(disc).pid, l.endpoint.pid);
+        await l.release();
     } finally {
         await t.done();
     }
