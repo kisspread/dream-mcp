@@ -85,6 +85,8 @@ claude mcp add dream -- npx -y github:TypeDreamMoon/dream-mcp
 |---|---|
 | `DREAM_MCP_PROJECT` | 要用的工程:`.uproject`、它所在的文件夹,或登记过的工程名。 |
 | `DREAM_MCP_HOME` | 工程登记表、启动锁和宿主日志的位置。默认 `~/.dream-mcp`。 |
+| `DREAM_MCP_INLINE_AUDIO` | 默认关闭。当客户端支持 MCP 音频且可以接收试听内容时，设为 `1` 可随结果返回短 PCM WAV。仍保留文件路径，详见[音频附件限制](docs/protocol.md#audio-artifacts)。 |
+| `DREAM_MCP_HOST_AUDIO` | 设为 `1` 后，新启动的引擎宿主可以在静音输出下处理音频，适合需要解码 SoundWave 的任务。已运行的宿主和编辑器保持原设置。该开关不会向客户端发送音频。 |
 | `DREAM_MCP_JOB_WAIT_MS` | 一次工具调用等长任务多久,超时就交回任务 id。默认 10 分钟。 |
 | `DREAM_MCP_START_TIMEOUT_MS` | 等新起的引擎应答多久。默认 10 分钟。 |
 | `DREAM_MCP_EDITOR_WAIT_MS` | 写动作等「正在打开工程的编辑器」发布端点(或发布后开始应答)等多久。默认 2 分钟。 |

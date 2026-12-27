@@ -92,6 +92,8 @@ the project.
 |---|---|
 | `DREAM_MCP_PROJECT` | Project to use: a `.uproject`, its folder, or a registered workspace name. |
 | `DREAM_MCP_HOME` | Where the workspace registry, start locks and host logs live. Default `~/.dream-mcp`. |
+| `DREAM_MCP_INLINE_AUDIO` | Off by default. Set to `1` only for a client that accepts MCP audio and may receive your short PCM WAV previews. Paths remain available. See [audio artifacts](docs/protocol.md#audio-artifacts) for limits. |
+| `DREAM_MCP_HOST_AUDIO` | Set to `1` to enable audio processing with muted output in newly launched engine hosts. Useful for decoding SoundWave assets. Existing hosts and editors keep their settings. This flag does not send audio to the client. |
 | `DREAM_MCP_JOB_WAIT_MS` | How long one tool call waits for a long job before handing back a job id. Default 10 min. |
 | `DREAM_MCP_START_TIMEOUT_MS` | How long to wait for a started engine to answer. Default 10 min. |
 | `DREAM_MCP_EDITOR_WAIT_MS` | How long a write waits for an editor that is opening the project to publish its endpoint (or to answer once published). Default 2 min. |

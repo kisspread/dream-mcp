@@ -89,7 +89,7 @@ export interface HostLaunch {
  * - headless: the first plugin's `host.commandlet` with `-nullrhi`. Without one, the
  *   rendering form is used instead.
  */
-export function hostLaunch(ws: Workspace, requested: EngineMode, port: number, parentPid: number): HostLaunch {
+export function hostLaunch(ws: Workspace, requested: EngineMode, port: number, parentPid: number, hostAudio = false): HostLaunch {
     const withHost = ws.discovery.active.find(p => p.manifest!.host);
     // -stdout is not part of the protocol; it is what `dream_engine logs` reads.
     const tail = [`-DreamMCPPort=${port}`, `-DreamMCPParentPid=${parentPid}`, '-stdout'];
@@ -99,14 +99,15 @@ export function hostLaunch(ws: Workspace, requested: EngineMode, port: number, p
             mode: 'headless',
             commandlet,
             owner: withHost,
-            args: [ws.uproject, `-run=${commandlet}`, '-nullrhi', '-DreamMCPHost', '-unattended', '-nosplash', '-nopause', ...tail],
+            args: [ws.uproject, `-run=${commandlet}`, '-nullrhi', '-DreamMCPHost', '-unattended', '-nosplash', '-nopause',
+                ...(hostAudio ? ['-AllowCommandletAudio', '-muteaudio'] : []), ...tail],
         };
     }
     const owner = ws.discovery.active[0];
     return {
         mode: 'render',
         ...(owner ? { owner } : {}),
-        args: [ws.uproject, '-DreamMCPHost', '-RenderOffscreen', '-unattended', '-nosplash', '-nosound', ...tail],
+        args: [ws.uproject, '-DreamMCPHost', '-RenderOffscreen', '-unattended', '-nosplash', hostAudio ? '-muteaudio' : '-nosound', ...tail],
         ...(requested === 'headless'
             ? { fallback: 'No plugin in this project declares a host commandlet, so the headless setting falls back to a rendering host (a windowless editor).' }
             : {}),
@@ -117,6 +118,8 @@ export interface EngineManagerOptions {
     launcher: ProcessLauncher;
     timings: Timings;
     home: string;
+    /** Enable audio processing with muted output only for new hosts launched by this server. */
+    hostAudio?: boolean;
     now?: () => number;
     /** Diagnostics for the server's stderr. */
     log?: (line: string) => void;
@@ -718,7 +721,7 @@ export class EngineManager {
         try {
             const port = ws.config.port ?? (await freePort());
             const token = randomBytes(24).toString('hex');
-            const launch = hostLaunch(ws, requested, port, process.pid);
+            const launch = hostLaunch(ws, requested, port, process.pid, this.opts.hostAudio);
             const { mode, commandlet } = launch;
             if (launch.fallback) this.log(launch.fallback);
             // The token goes in the environment, not on the command line, where any local

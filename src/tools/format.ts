@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import type { ResultBody } from '../protocol/types.js';
 import { isInside } from '../util/fs.js';
+import { audioReader } from './audio.js';
 
 const IMAGE_TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' };
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -91,7 +92,7 @@ export function diagnosticLine(d: ResultBody['diagnostics'][number]): string {
 /**
  * Turn a result body into tool output: a text block a model can act on without parsing
  * JSON (summary, one line per diagnostic, writes, next steps), the full body as
- * structured content, and any image artifacts as image content.
+ * structured content, images, and optionally small PCM WAV previews.
  */
 export async function renderResult(result: ResultBody, opts: { projectDir?: string; header?: string; notes?: string[]; extra?: Record<string, unknown> } = {}): Promise<CallToolResult> {
     const lines: string[] = [];
@@ -121,8 +122,14 @@ export async function renderResult(result: ResultBody, opts: { projectDir?: stri
     const data = dataText(result);
     if (data) content.push({ type: 'text', text: data });
 
+    const readAudio = process.env.DREAM_MCP_INLINE_AUDIO === '1' && opts.projectDir ? audioReader(opts.projectDir) : undefined;
     const imageNotes: string[] = [];
     for (const a of result.artifacts) {
+        if (readAudio && a.kind === 'audio') {
+            const wav = await readAudio(a.path);
+            if (wav) content.push({ type: 'audio', data: wav, mimeType: 'audio/wav' });
+            continue;
+        }
         const ext = path.extname(a.path).toLowerCase();
         const mime = IMAGE_TYPES[ext];
         if (a.kind !== 'image' || !mime || !opts.projectDir) continue;

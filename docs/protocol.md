@@ -221,6 +221,19 @@ adds a `next` line saying that state the engine kept, such as diagnostics from e
 checks, did not carry over. An endpoint that answers from such state should say so plainly
 when it has none (for example "nothing checked since this process started").
 
+### Audio artifacts
+
+For an optional preview, return an artifact with `kind` set to `audio` and a project-relative
+path such as `Saved/DreamMCP/artifacts/<job>/preview.wav`. The server always retains the path.
+An operator may set `DREAM_MCP_INLINE_AUDIO=1` on the server to also send the audio bytes to a
+compatible client as MCP `audio` content with MIME type `audio/wav`. The default is path-only.
+
+The server considers the first eight audio artifacts per result. Each file can be at most
+2 MiB, with a combined limit of 4 MiB before base64 encoding. Use canonical 44-byte RIFF/WAVE
+headers with integer PCM, mono or stereo, 8/16/24/32-bit, 8–192 kHz, and complete frames.
+Files with extra chunks, unreadable or oversized files, paths outside the project's
+`Saved/DreamMCP/artifacts/` tree and linked files are returned by path only.
+
 ## 3. Host processes
 
 When no editor serves the project, the server starts a **host**: an Unreal process it owns,
@@ -239,6 +252,13 @@ UnrealEditor-Cmd <uproject> -run=<host.commandlet> -nullrhi -DreamMCPHost -unatt
 
 dream-mcp also appends `-stdout` (it keeps the output for `dream_engine logs`). The token is
 never put on the command line.
+
+Set `DREAM_MCP_HOST_AUDIO=1` on the server to allow audio decoding and processing with
+muted output in hosts it starts. In render mode the server replaces `-nosound` with
+`-muteaudio`. In headless mode it adds `-AllowCommandletAudio -muteaudio`. This option
+applies only to new processes. It leaves current editors and hosts untouched, including
+their routing priority. Audio processing may use more memory and CPU. Returning
+[audio previews to a client](#audio-artifacts) is a separate opt-in.
 
 - **`-DreamMCPHost`** is a switch every Dream endpoint understands. With it the endpoint
   publishes `mode: "host"`, accepts `/shutdown`, and exits when its parent process goes away.

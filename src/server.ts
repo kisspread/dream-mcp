@@ -87,7 +87,13 @@ export class DreamServer {
         const home = opts.home ?? homeDir(env);
         this.log = opts.log ?? (line => process.stderr.write(`[dream-mcp] ${line}\n`));
         this.workspaces = new WorkspaceService({ home, env, ...(opts.cwd ? { cwd: opts.cwd } : {}), ...(opts.lookup ? { lookup: opts.lookup } : {}) });
-        this.engine = new EngineManager({ launcher: opts.launcher ?? nodeLauncher, timings: { ...defaultTimings(env), ...opts.timings }, home, log: this.log });
+        this.engine = new EngineManager({
+            launcher: opts.launcher ?? nodeLauncher,
+            timings: { ...defaultTimings(env), ...opts.timings },
+            home,
+            hostAudio: env.DREAM_MCP_HOST_AUDIO === '1',
+            log: this.log,
+        });
         this.dispatcher = new Dispatcher(this.engine);
         this.core = new CoreTools(this.workspaces, this.engine, this.dispatcher, () => this.sync());
     }
